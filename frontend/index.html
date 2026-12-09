@@ -1,0 +1,67 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspeksi Jalan</title>
+<style>
+:root{--bg:#f2f1ee;--panel:#fff;--ink:#1d1f22;--mute:#6a6f76;--line:#d9d7d1;--road:#26292d;--paint:#f2b705}
+@media(prefers-color-scheme:dark){:root{--bg:#17181a;--panel:#212326;--ink:#ecebe7;--mute:#9a9ea5;--line:#34373b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--road);color:#fff;padding:18px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:6px dashed var(--paint)}
+h1{margin:0;font-size:22px}#pill{margin-left:auto;font-size:13px;padding:4px 12px;border-radius:99px;background:#444;color:#fff}
+#pill.demo{background:var(--paint);color:#1d1f22}#pill.ok{background:#2f8f4e}
+main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 10px}#drop{border:2px dashed var(--mute);border-radius:6px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mute)}
+#drop.over,#drop:focus-visible{border-color:var(--paint);outline:none;background:rgba(242,183,5,.1)}
+label{display:flex;justify-content:space-between;font-size:13px;margin-top:12px}input[type=range]{width:100%;accent-color:var(--paint)}
+button,.btn{background:var(--road);color:#fff;border:0;border-radius:5px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--paint)}button:disabled{opacity:.4;cursor:default}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.cmp{grid-template-columns:1fr}}
+.cmp img,.cmp video{width:100%;border-radius:4px;display:block}.cap{font-size:13px;color:var(--mute);margin-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.kpi{border-left:5px solid var(--c,var(--line));padding-left:10px}.kpi b{font-size:26px;display:block;line-height:1.2}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.bar i{display:block;height:14px;border-radius:2px;background:var(--c)}.bar span:first-child{width:70px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.sev{font-weight:700;padding:2px 10px;border-radius:4px;color:#fff;background:#888;font-size:14px}.Ringan{background:#2f8f4e}.Sedang{background:#c98a00}.Berat{background:#c62828}
+#msg{font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style></head><body>
+<header><h1>Inspeksi Kerusakan Jalan</h1><span id="pill">memeriksa model…</span></header>
+<main>
+<aside>
+ <div class="box"><h2>Unggah foto atau video jalan</h2>
+  <div id="drop" tabindex="0" role="button">Seret file ke sini atau klik untuk memilih</div><input id="file" type="file" accept="image/*,video/*" hidden>
+  <div id="fname" class="cap" style="margin-top:8px">Belum ada file</div>
+  <label>Confidence <b id="cv">0.25</b></label><input id="conf" type="range" min=".1" max=".9" step=".05" value=".25">
+  <label>IoU (NMS) <b id="iv">0.45</b></label><input id="iou" type="range" min=".1" max=".9" step=".05" value=".45">
+  <div class="row"><button id="run" disabled>Jalankan deteksi</button></div><div id="msg"></div></div>
+ <div class="box"><h2>Riwayat sesi</h2><div id="hist" class="cap">Belum ada inspeksi.</div></div>
+</aside>
+<section>
+ <div class="box"><div class="cmp"><div><div class="cap">Asli</div><div id="orig"></div></div><div><div class="cap">Hasil deteksi</div><div id="res"></div></div></div></div>
+ <div class="box"><div class="kpis" id="kpis"><div class="kpi">Unggah file untuk melihat hasil.</div></div></div>
+ <div class="box"><h2>Distribusi kelas</h2><div id="dist" class="cap">–</div></div>
+ <div class="box"><h2>Detail deteksi</h2><div style="overflow-x:auto"><table><thead><tr><th>Kelas</th><th>Conf</th><th>ID</th><th>Bounding box</th><th>Luas %</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="row" id="exp"></div></div>
+</section></main>
+<script>
+const C={pothole:'#eb3c3c',crack:'#ffa500',manhole:'#28bed8'},$=i=>document.getElementById(i);let file=null,t=null;
+fetch('/health').then(r=>r.json()).then(h=>{const p=$('pill');p.textContent=h.mode==='demo'?'Mode demo – model belum dilatih':'Model aktif';p.className=h.mode==='demo'?'demo':'ok';p.title=h.message}).catch(()=>{$('pill').textContent='Server tidak terjangkau'});
+const drop=$('drop');drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('file').click()};
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));$('file').onchange=e=>setFile(e.target.files[0]);
+function setFile(f){if(!f)return;file=f;$('fname').textContent=f.name;$('run').disabled=false;const u=URL.createObjectURL(f);
+ $('orig').innerHTML=f.type.startsWith('video')?`<video src="${u}" controls></video>`:`<img src="${u}" alt="Gambar asli">`;$('res').innerHTML='';run()}
+['conf','iou'].forEach(id=>$(id).oninput=()=>{$('cv').textContent=(+$('conf').value).toFixed(2);$('iv').textContent=(+$('iou').value).toFixed(2);
+ if(file&&file.type.startsWith('image')){clearTimeout(t);t=setTimeout(run,300)}});$('run').onclick=run;
+async function run(){if(!file)return;const isV=file.type.startsWith('video'),fd=new FormData();fd.append('file',file);fd.append('confidence',$('conf').value);fd.append('iou',$('iou').value);
+ $('msg').textContent=isV?'Memproses video, mohon tunggu…':'Mendeteksi…';$('run').disabled=true;
+ try{const r=await fetch(isV?'/detect/video':'/detect/image',{method:'POST',body:fd});if(!r.ok)throw new Error((await r.json()).detail||r.status);show(await r.json());$('msg').textContent=''}
+ catch(e){$('msg').textContent='Gagal: '+e.message}$('run').disabled=false}
+function show(d){const v=d.type==='video';$('res').innerHTML=v?`<video src="${d.media_url}" controls></video>`:`<img src="${d.annotated_b64}" alt="Hasil deteksi">`;
+ const s=d.severity;$('kpis').innerHTML=Object.entries(d.counts).map(([k,n])=>`<div class="kpi" style="--c:${C[k]}"><b>${n}</b>${k}${v?' (unik)':''}</div>`).join('')+
+ `<div class="kpi"><b><span class="sev ${s.level.split(' ')[0]}">${s.level}</span></b>Skor ${s.score} · area rusak ${s.damage_area_pct}%</div>`;
+ const mx=Math.max(1,...Object.values(d.counts));$('dist').innerHTML=Object.entries(d.counts).map(([k,n])=>`<div class="bar"><span>${k}</span><i style="--c:${C[k]};width:${n/mx*60}%;min-width:2px"></i><span>${n}</span></div>`).join('');
+ $('rows').innerHTML=d.detections.map(x=>`<tr><td><span class="dot" style="--c:${C[x.class]||'#888'}"></span>${x.class}</td><td>${x.confidence.toFixed(2)}</td><td>${x.track_id??'–'}</td><td>${x.bbox.join(', ')}</td><td>${x.area_pct}</td></tr>`).join('')||'<tr><td colspan=5>Tidak ada deteksi pada ambang ini.</td></tr>';
+ $('exp').innerHTML=`<a class="btn" href="/export/${d.id}.json">Unduh JSON</a><a class="btn" href="/export/${d.id}.csv">Unduh CSV</a><a class="btn ghost" href="${d.media_url}" download>Unduh ${v?'video':'gambar'} anotasi</a>`;hist()}
+async function hist(){const h=await (await fetch('/history')).json();$('hist').innerHTML='<table>'+h.map(x=>`<tr><td>${x.created.slice(11)}</td><td>${x.filename}</td><td>${x.total}</td><td><span class="sev ${x.severity.level.split(' ')[0]}">${x.severity.level}</span></td></tr>`).join('')+'</table>'}
+</script></body></html>
