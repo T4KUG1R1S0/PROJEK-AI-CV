@@ -1,67 +1,730 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inspeksi Jalan</title>
-<style>
-:root{--bg:#f2f1ee;--panel:#fff;--ink:#1d1f22;--mute:#6a6f76;--line:#d9d7d1;--road:#26292d;--paint:#f2b705}
-@media(prefers-color-scheme:dark){:root{--bg:#17181a;--panel:#212326;--ink:#ecebe7;--mute:#9a9ea5;--line:#34373b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
-header{background:var(--road);color:#fff;padding:18px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:6px dashed var(--paint)}
-h1{margin:0;font-size:22px}#pill{margin-left:auto;font-size:13px;padding:4px 12px;border-radius:99px;background:#444;color:#fff}
-#pill.demo{background:var(--paint);color:#1d1f22}#pill.ok{background:#2f8f4e}
-main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px;max-width:1300px;margin:auto}
-@media(max-width:860px){main{grid-template-columns:1fr}}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
-h2{font-size:15px;margin:0 0 10px}#drop{border:2px dashed var(--mute);border-radius:6px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mute)}
-#drop.over,#drop:focus-visible{border-color:var(--paint);outline:none;background:rgba(242,183,5,.1)}
-label{display:flex;justify-content:space-between;font-size:13px;margin-top:12px}input[type=range]{width:100%;accent-color:var(--paint)}
-button,.btn{background:var(--road);color:#fff;border:0;border-radius:5px;padding:9px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
-button:focus-visible,.btn:focus-visible{outline:3px solid var(--paint)}button:disabled{opacity:.4;cursor:default}
-.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.cmp{grid-template-columns:1fr}}
-.cmp img,.cmp video{width:100%;border-radius:4px;display:block}.cap{font-size:13px;color:var(--mute);margin-bottom:4px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.kpi{border-left:5px solid var(--c,var(--line));padding-left:10px}.kpi b{font-size:26px;display:block;line-height:1.2}
-.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.bar i{display:block;height:14px;border-radius:2px;background:var(--c)}.bar span:first-child{width:70px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
-.sev{font-weight:700;padding:2px 10px;border-radius:4px;color:#fff;background:#888;font-size:14px}.Ringan{background:#2f8f4e}.Sedang{background:#c98a00}.Berat{background:#c62828}
-#msg{font-size:13px;color:var(--mute);min-height:20px;margin-top:8px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-</style></head><body>
-<header><h1>Inspeksi Kerusakan Jalan</h1><span id="pill">memeriksa model…</span></header>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Inspeksi Jalan — Road Damage Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --panel: #ffffff;
+      --panel-hover: #fafafa;
+      --ink: #181a1f;
+      --mute: #646b78;
+      --line: #e4e7ec;
+      --road: #16181d;
+      --paint: #f5b700;
+      --paint-soft: rgba(245, 183, 0, 0.14);
+      --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 12px 32px -4px rgba(0, 0, 0, 0.08);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --panel: #171a21;
+        --panel-hover: #1e222b;
+        --ink: #f1f3f5;
+        --mute: #949ba8;
+        --line: #272c36;
+        --road: #0b0c0f;
+        --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 12px 32px -4px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14.5px/1.55 "Inter", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Keyframes */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.45; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #16181d 0%, #232730 100%);
+      color: #fff;
+      padding: 16px 28px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 4px solid var(--paint);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      overflow: hidden;
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: repeating-linear-gradient(90deg, var(--paint) 0 28px, transparent 28px 46px);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--paint);
+      color: #16181d;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(245, 183, 0, 0.35);
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 1px;
+    }
+
+    #pill {
+      margin-left: auto;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(6px);
+      transition: all 0.3s ease;
+    }
+    #pill::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+    #pill.demo {
+      background: rgba(245, 183, 0, 0.2);
+      color: #ffd54f;
+      border: 1px solid rgba(245, 183, 0, 0.45);
+    }
+    #pill.demo::before { background: var(--paint); }
+    #pill.ok {
+      background: rgba(47, 143, 78, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(47, 143, 78, 0.45);
+    }
+    #pill.ok::before { background: #34d399; }
+
+    /* Layout */
+    main {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      padding: 24px;
+      max-width: 1360px;
+      margin: auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; padding: 16px; }
+    }
+
+    /* Card Box */
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    aside .box:nth-child(2) { animation-delay: 0.08s; }
+    section .box:nth-child(1) { animation-delay: 0.05s; }
+    section .box:nth-child(2) { animation-delay: 0.1s; }
+    section .box:nth-child(3) { animation-delay: 0.15s; }
+    section .box:nth-child(4) { animation-delay: 0.2s; }
+
+    h2 {
+      font-size: 13.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mute);
+      margin: 0 0 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Dropzone */
+    #drop {
+      border: 2px dashed var(--line);
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--mute);
+      background: var(--panel-hover);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #drop svg {
+      color: var(--paint);
+      transition: transform 0.25s ease;
+    }
+    #drop:hover {
+      border-color: var(--paint);
+      background: var(--paint-soft);
+      color: var(--ink);
+    }
+    #drop:hover svg { transform: translateY(-4px); }
+    #drop.over, #drop:focus-visible {
+      border-color: var(--paint);
+      outline: none;
+      background: var(--paint-soft);
+      color: var(--ink);
+      transform: scale(1.02);
+      box-shadow: 0 0 0 4px rgba(245, 183, 0, 0.18);
+    }
+
+    #fname {
+      background: var(--panel-hover);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Sliders */
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      margin-top: 16px;
+      margin-bottom: 4px;
+    }
+    label b {
+      background: var(--paint-soft);
+      color: var(--ink);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--paint);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    button, .btn {
+      background: var(--road);
+      color: #fff;
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+    button:hover:not(:disabled), .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+    }
+    button:active:not(:disabled), .btn:active {
+      transform: translateY(0);
+    }
+    button:focus-visible, .btn:focus-visible {
+      outline: 3px solid var(--paint);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    #run {
+      width: 100%;
+      background: var(--paint);
+      color: #16181d;
+    }
+    #run:hover:not(:disabled) {
+      background: #ffc414;
+      box-shadow: 0 6px 18px rgba(245, 183, 0, 0.35);
+    }
+    .ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .ghost:hover {
+      background: var(--panel-hover);
+      border-color: var(--mute);
+    }
+
+    /* Status message */
+    #msg {
+      font-size: 13px;
+      color: var(--mute);
+      min-height: 22px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid var(--line);
+      border-top-color: var(--paint);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* Image / Video Comparison */
+    .cmp {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+
+    .media-slot {
+      min-height: 220px;
+      border-radius: 10px;
+      border: 1px dashed var(--line);
+      background: var(--panel-hover);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .media-slot:empty::after {
+      content: "Pratinjau media akan muncul di sini";
+      font-size: 12.5px;
+      color: var(--mute);
+    }
+    .cmp img, .cmp video {
+      width: 100%;
+      height: 100%;
+      max-height: 440px;
+      object-fit: contain;
+      border-radius: 9px;
+      display: block;
+      background: #0e1013;
+      animation: fadeUp 0.35s ease;
+    }
+    .cap {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--mute);
+      margin-bottom: 6px;
+    }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 14px;
+    }
+    .kpi {
+      background: var(--panel-hover);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--c, var(--paint));
+      border-radius: 10px;
+      padding: 12px 14px;
+      transition: transform 0.2s ease;
+      animation: fadeUp 0.35s ease both;
+    }
+    .kpi:hover { transform: translateY(-2px); }
+    .kpi b {
+      font-size: 26px;
+      font-weight: 700;
+      display: block;
+      line-height: 1.2;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Distribution Bars */
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    .bar span:first-child {
+      width: 80px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+    .bar-track {
+      flex: 1;
+      height: 12px;
+      background: var(--panel-hover);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--c);
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar span:last-child {
+      width: 32px;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 600;
+      color: var(--mute);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--line);
+    }
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    tbody tr {
+      transition: background 0.15s ease;
+      animation: slideIn 0.3s ease both;
+    }
+    tbody tr:hover { background: var(--panel-hover); }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      background: var(--c);
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Severity Badges */
+    .sev {
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      color: #fff;
+      background: #6b7280;
+      font-size: 12px;
+      display: inline-block;
+      letter-spacing: 0.02em;
+    }
+    .Ringan { background: #16a34a; }
+    .Sedang { background: #d97706; }
+    .Berat { background: #dc2626; }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 20 8 4"/><path d="M20 20 16 4"/><path d="M12 18v-2"/><path d="M12 12v-2"/><path d="M12 6V4"/>
+      </svg>
+    </div>
+    <div>
+      <h1>DETECTION ROAD DAMAGE</h1>
+      <div class="subtitle">Sistem Inspeksi Kerusakan Jalan Berbasis AI</div>
+    </div>
+  </div>
+  <span id="pill">memeriksa model…</span>
+</header>
+
 <main>
-<aside>
- <div class="box"><h2>Unggah foto atau video jalan</h2>
-  <div id="drop" tabindex="0" role="button">Seret file ke sini atau klik untuk memilih</div><input id="file" type="file" accept="image/*,video/*" hidden>
-  <div id="fname" class="cap" style="margin-top:8px">Belum ada file</div>
-  <label>Confidence <b id="cv">0.25</b></label><input id="conf" type="range" min=".1" max=".9" step=".05" value=".25">
-  <label>IoU (NMS) <b id="iv">0.45</b></label><input id="iou" type="range" min=".1" max=".9" step=".05" value=".45">
-  <div class="row"><button id="run" disabled>Jalankan deteksi</button></div><div id="msg"></div></div>
- <div class="box"><h2>Riwayat sesi</h2><div id="hist" class="cap">Belum ada inspeksi.</div></div>
-</aside>
-<section>
- <div class="box"><div class="cmp"><div><div class="cap">Asli</div><div id="orig"></div></div><div><div class="cap">Hasil deteksi</div><div id="res"></div></div></div></div>
- <div class="box"><div class="kpis" id="kpis"><div class="kpi">Unggah file untuk melihat hasil.</div></div></div>
- <div class="box"><h2>Distribusi kelas</h2><div id="dist" class="cap">–</div></div>
- <div class="box"><h2>Detail deteksi</h2><div style="overflow-x:auto"><table><thead><tr><th>Kelas</th><th>Conf</th><th>ID</th><th>Bounding box</th><th>Luas %</th></tr></thead><tbody id="rows"></tbody></table></div>
-  <div class="row" id="exp"></div></div>
-</section></main>
+  <aside>
+    <div class="box">
+      <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Unggah Media
+      </h2>
+      <div id="drop" tabindex="0" role="button" aria-label="Area unggah foto atau video jalan">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+          <path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>
+        </svg>
+        <div>Seret file ke sini atau <strong>klik untuk memilih</strong></div>
+        <span style="font-size:11.5px;opacity:.75">Mendukung Foto (JPG/PNG) &amp; Video (MP4)</span>
+      </div>
+      <input id="file" type="file" accept="image/*,video/*" hidden>
+      <div id="fname" class="cap">Belum ada file</div>
+
+      <label>Confidence <b id="cv">0.25</b></label>
+      <input id="conf" type="range" min=".1" max=".9" step=".05" value=".25">
+
+      <label>IoU (NMS) <b id="iv">0.45</b></label>
+      <input id="iou" type="range" min=".1" max=".9" step=".05" value=".45">
+
+      <div class="row">
+        <button id="run" disabled>Jalankan Deteksi</button>
+      </div>
+      <div id="msg"></div>
+    </div>
+
+    <div class="box">
+      <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Riwayat Sesi
+      </h2>
+      <div id="hist" class="cap">Belum ada inspeksi.</div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="box">
+      <div class="cmp">
+        <div>
+          <div class="cap">Media Asli</div>
+          <div id="orig" class="media-slot"></div>
+        </div>
+        <div>
+          <div class="cap">Hasil Deteksi</div>
+          <div id="res" class="media-slot"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="kpis" id="kpis">
+        <div class="kpi" style="--c:var(--mute)">Unggah file untuk melihat ringkasan hasil.</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>Distribusi Kelas</h2>
+      <div id="dist" class="cap">–</div>
+    </div>
+
+    <div class="box">
+      <h2>Detail Deteksi</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Kelas</th>
+              <th>Conf</th>
+              <th>ID</th>
+              <th>Bounding Box</th>
+              <th>Luas %</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row" id="exp"></div>
+    </div>
+  </section>
+</main>
+
 <script>
-const C={pothole:'#eb3c3c',crack:'#ffa500',manhole:'#28bed8'},$=i=>document.getElementById(i);let file=null,t=null;
-fetch('/health').then(r=>r.json()).then(h=>{const p=$('pill');p.textContent=h.mode==='demo'?'Mode demo – model belum dilatih':'Model aktif';p.className=h.mode==='demo'?'demo':'ok';p.title=h.message}).catch(()=>{$('pill').textContent='Server tidak terjangkau'});
-const drop=$('drop');drop.onclick=()=>$('file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')$('file').click()};
-['dragover','dragenter'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>setFile(e.dataTransfer.files[0]));$('file').onchange=e=>setFile(e.target.files[0]);
-function setFile(f){if(!f)return;file=f;$('fname').textContent=f.name;$('run').disabled=false;const u=URL.createObjectURL(f);
- $('orig').innerHTML=f.type.startsWith('video')?`<video src="${u}" controls></video>`:`<img src="${u}" alt="Gambar asli">`;$('res').innerHTML='';run()}
-['conf','iou'].forEach(id=>$(id).oninput=()=>{$('cv').textContent=(+$('conf').value).toFixed(2);$('iv').textContent=(+$('iou').value).toFixed(2);
- if(file&&file.type.startsWith('image')){clearTimeout(t);t=setTimeout(run,300)}});$('run').onclick=run;
-async function run(){if(!file)return;const isV=file.type.startsWith('video'),fd=new FormData();fd.append('file',file);fd.append('confidence',$('conf').value);fd.append('iou',$('iou').value);
- $('msg').textContent=isV?'Memproses video, mohon tunggu…':'Mendeteksi…';$('run').disabled=true;
- try{const r=await fetch(isV?'/detect/video':'/detect/image',{method:'POST',body:fd});if(!r.ok)throw new Error((await r.json()).detail||r.status);show(await r.json());$('msg').textContent=''}
- catch(e){$('msg').textContent='Gagal: '+e.message}$('run').disabled=false}
-function show(d){const v=d.type==='video';$('res').innerHTML=v?`<video src="${d.media_url}" controls></video>`:`<img src="${d.annotated_b64}" alt="Hasil deteksi">`;
- const s=d.severity;$('kpis').innerHTML=Object.entries(d.counts).map(([k,n])=>`<div class="kpi" style="--c:${C[k]}"><b>${n}</b>${k}${v?' (unik)':''}</div>`).join('')+
- `<div class="kpi"><b><span class="sev ${s.level.split(' ')[0]}">${s.level}</span></b>Skor ${s.score} · area rusak ${s.damage_area_pct}%</div>`;
- const mx=Math.max(1,...Object.values(d.counts));$('dist').innerHTML=Object.entries(d.counts).map(([k,n])=>`<div class="bar"><span>${k}</span><i style="--c:${C[k]};width:${n/mx*60}%;min-width:2px"></i><span>${n}</span></div>`).join('');
- $('rows').innerHTML=d.detections.map(x=>`<tr><td><span class="dot" style="--c:${C[x.class]||'#888'}"></span>${x.class}</td><td>${x.confidence.toFixed(2)}</td><td>${x.track_id??'–'}</td><td>${x.bbox.join(', ')}</td><td>${x.area_pct}</td></tr>`).join('')||'<tr><td colspan=5>Tidak ada deteksi pada ambang ini.</td></tr>';
- $('exp').innerHTML=`<a class="btn" href="/export/${d.id}.json">Unduh JSON</a><a class="btn" href="/export/${d.id}.csv">Unduh CSV</a><a class="btn ghost" href="${d.media_url}" download>Unduh ${v?'video':'gambar'} anotasi</a>`;hist()}
-async function hist(){const h=await (await fetch('/history')).json();$('hist').innerHTML='<table>'+h.map(x=>`<tr><td>${x.created.slice(11)}</td><td>${x.filename}</td><td>${x.total}</td><td><span class="sev ${x.severity.level.split(' ')[0]}">${x.severity.level}</span></td></tr>`).join('')+'</table>'}
-</script></body></html>
+const C = { pothole: '#eb3c3c', crack: '#f59e0b', manhole: '#06b6d4' };
+const $ = i => document.getElementById(i);
+let file = null, t = null;
+
+fetch('/health')
+  .then(r => r.json())
+  .then(h => {
+    const p = $('pill');
+    p.textContent = h.mode === 'demo' ? 'Mode demo – model belum dilatih' : 'Model aktif';
+    p.className = h.mode === 'demo' ? 'demo' : 'ok';
+    p.title = h.message || '';
+  })
+  .catch(() => {
+    $('pill').textContent = 'Server tidak terjangkau';
+  });
+
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('file').click(); };
+
+['dragover', 'dragenter'].forEach(e =>
+  drop.addEventListener(e, x => { x.preventDefault(); drop.classList.add('over'); })
+);
+['dragleave', 'drop'].forEach(e =>
+  drop.addEventListener(e, x => { x.preventDefault(); drop.classList.remove('over'); })
+);
+drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+$('file').onchange = e => setFile(e.target.files[0]);
+
+function setFile(f) {
+  if (!f) return;
+  file = f;
+  $('fname').textContent = f.name;
+  $('run').disabled = false;
+  const u = URL.createObjectURL(f);
+  $('orig').innerHTML = f.type.startsWith('video')
+    ? `<video src="${u}" controls></video>`
+    : `<img src="${u}" alt="Gambar asli">`;
+  $('res').innerHTML = '';
+  run();
+}
+
+['conf', 'iou'].forEach(id => $(id).oninput = () => {
+  $('cv').textContent = (+$('conf').value).toFixed(2);
+  $('iv').textContent = (+$('iou').value).toFixed(2);
+  if (file && file.type.startsWith('image')) {
+    clearTimeout(t);
+    t = setTimeout(run, 300);
+  }
+});
+$('run').onclick = run;
+
+async function run() {
+  if (!file) return;
+  const isV = file.type.startsWith('video');
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('confidence', $('conf').value);
+  fd.append('iou', $('iou').value);
+
+  $('msg').innerHTML = `<span class="spinner"></span><span>${isV ? 'Memproses video, mohon tunggu…' : 'Mendeteksi kerusakan jalan…'}</span>`;
+  $('run').disabled = true;
+
+  try {
+    const r = await fetch(isV ? '/detect/video' : '/detect/image', { method: 'POST', body: fd });
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    show(await r.json());
+    $('msg').textContent = '';
+  } catch (e) {
+    $('msg').textContent = 'Gagal: ' + e.message;
+  }
+  $('run').disabled = false;
+}
+
+function show(d) {
+  const v = d.type === 'video';
+  $('res').innerHTML = v
+    ? `<video src="${d.media_url}" controls></video>`
+    : `<img src="${d.annotated_b64}" alt="Hasil deteksi">`;
+
+  const s = d.severity;
+  $('kpis').innerHTML = Object.entries(d.counts).map(([k, n]) =>
+    `<div class="kpi" style="--c:${C[k] || '#888'}"><b>${n}</b>${k}${v ? ' (unik)' : ''}</div>`
+  ).join('') +
+  `<div class="kpi" style="--c:var(--paint)"><b><span class="sev ${s.level.split(' ')[0]}">${s.level}</span></b>Skor ${s.score} · area rusak ${s.damage_area_pct}%</div>`;
+
+  const mx = Math.max(1, ...Object.values(d.counts));
+  $('dist').innerHTML = Object.entries(d.counts).map(([k, n]) =>
+    `<div class="bar">
+      <span>${k}</span>
+      <div class="bar-track"><i style="--c:${C[k] || '#888'};width:${(n / mx * 100)}%"></i></div>
+      <span>${n}</span>
+    </div>`
+  ).join('');
+
+  $('rows').innerHTML = d.detections.map((x, idx) =>
+    `<tr style="animation-delay:${Math.min(idx * 0.03, 0.4)}s">
+      <td><span class="dot" style="--c:${C[x.class] || '#888'}"></span>${x.class}</td>
+      <td>${x.confidence.toFixed(2)}</td>
+      <td>${x.track_id ?? '–'}</td>
+      <td><code>${x.bbox.join(', ')}</code></td>
+      <td>${x.area_pct}</td>
+    </tr>`
+  ).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--mute);padding:16px">Tidak ada deteksi pada ambang ini.</td></tr>';
+
+  $('exp').innerHTML = `
+    <a class="btn" href="/export/${d.id}.json">Unduh JSON</a>
+    <a class="btn" href="/export/${d.id}.csv">Unduh CSV</a>
+    <a class="btn ghost" href="${d.media_url}" download>Unduh ${v ? 'video' : 'gambar'} anotasi</a>
+  `;
+  hist();
+}
+
+async function hist() {
+  const h = await (await fetch('/history')).json();
+  $('hist').innerHTML = '<table>' + h.map(x =>
+    `<tr>
+      <td>${x.created.slice(11)}</td>
+      <td style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${x.filename}">${x.filename}</td>
+      <td><b>${x.total}</b></td>
+      <td><span class="sev ${x.severity.level.split(' ')[0]}">${x.severity.level}</span></td>
+    </tr>`
+  ).join('') + '</table>';
+}
+</script>
+</body>
+</html>

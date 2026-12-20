@@ -8,6 +8,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from .detector import CLASSES, Detector
 
+import subprocess
+
+def to_h264(path):
+    """Ubah mp4v -> H.264 agar bisa diputar di browser."""
+    try:
+        import imageio_ffmpeg
+        out = path.with_suffix(".h264.mp4")
+        r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-i", str(path), "-c:v", "libx264",
+                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(out)], capture_output=True)
+        if r.returncode == 0:
+            out.replace(path)
+    except Exception as e:
+        print("Konversi H.264 dilewati:", e)
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "outputs"; OUT.mkdir(exist_ok=True)
 det = Detector(os.getenv("MODEL_PATH", ROOT / "models" / "best.pt"))
@@ -43,6 +57,7 @@ async def detect_video(file: UploadFile = File(...), confidence: float = Form(.2
     src.write_bytes(await file.read()); tmp = OUT / f"tmp_{uuid.uuid4().hex[:6]}.mp4"
     tracks, sev, meta = det.detect_video(src, tmp, confidence, iou, int(os.getenv("MAX_FRAMES", 900)))
     src.unlink(missing_ok=True)
+    to_h264(tmp)
     if meta["frames"] == 0: raise HTTPException(400, "Video tidak dapat dibaca.")
     rec = store("video", file.filename, tracks, sev, confidence, iou, {"video": meta, "note": "Deteksi = objek unik hasil tracking."})
     tmp.rename(OUT / f"{rec['id']}.mp4"); rec["media_url"] = f"/media/{rec['id']}.mp4"

@@ -69,7 +69,7 @@ class Detector:
         if self.demo:
             raw = self._demo(frame.shape, hashlib.md5(frame.tobytes()[:4096]).hexdigest(), conf)
         else:  # NMS (iou) dan filter confidence dijalankan Ultralytics
-            raw = self._parse(self.model.predict(frame, conf=conf, iou=iou, verbose=False)[0])
+            raw = self._parse(self.model.predict(frame, conf=conf, iou=iou, agnostic_nms=True, verbose=False)[0])
         dets = self._finish(raw, frame.shape)
         return self.annotate(frame, dets), dets, severity(dets)
 
